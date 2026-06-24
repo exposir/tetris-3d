@@ -4,8 +4,6 @@ A single-file 3D Tetris built with Three.js. No build step, no dependencies beyo
 
 **[Play it →](https://exposir.github.io/tetris-3d/)**
 
-![preview](https://github.com/user-attachments/assets/placeholder)
-
 ## Features
 
 - **Spectral color drift** — all blocks share an animated HSL spectrum (~45 s/cycle). Each piece freezes its color at the moment it lands, letting the board accumulate a stained-glass history over time.
@@ -18,6 +16,8 @@ A single-file 3D Tetris built with Three.js. No build step, no dependencies beyo
 - **Toast messages** — DOUBLE / TRIPLE / TETRIS!!! pop-ups on multi-line clears.
 - **Web Audio sound effects** — synthesized tones for move, rotate, land, clear, level-up, and game over. Lazy-initialized on first click.
 - **Level themes** — background and lighting shift through a sapphire → amethyst → ruby → amber progression as you level up.
+- **7-bag randomizer** — cycles through all 7 piece types before repeating, preventing piece droughts.
+- **Pause** — `P` or `Esc` to pause mid-game.
 - **Best score** — persisted in `localStorage`.
 
 ## Controls
@@ -30,6 +30,7 @@ A single-file 3D Tetris built with Three.js. No build step, no dependencies beyo
 | `↓` | Soft drop |
 | `Space` | Hard drop |
 | `C` | Hold / swap |
+| `P` / `Esc` | Pause / resume |
 
 ## Tech
 

@@ -74,6 +74,9 @@ kbd { background:rgba(100,80,180,0.14); border:1px solid rgba(140,120,220,0.28);
 #btn-start:hover { background:linear-gradient(135deg,#1a30bb,#7700dd); transform:scale(1.06); box-shadow:0 0 36px rgba(140,80,255,.5); }
 
 #flash-overlay { position:absolute; inset:0; pointer-events:none; z-index:5; opacity:0; background:rgba(255,255,255,.06); transition:opacity .08s; }
+#pause-badge { position:absolute; inset:0; z-index:9; background:rgba(2,2,12,.72); backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; flex-direction:column; gap:10px; pointer-events:none; }
+#pause-badge::before { content:'PAUSED'; font-family:'Courier New',monospace; font-size:36px; font-weight:900; letter-spacing:10px; color:rgba(200,190,255,.9); text-shadow:0 0 24px rgba(140,100,255,.7); }
+#pause-badge::after  { content:'P to resume'; font-family:'Courier New',monospace; font-size:12px; letter-spacing:4px; color:rgba(140,130,200,.5); }
 </style>
 </head>
 <body>
@@ -122,6 +125,7 @@ kbd { background:rgba(100,80,180,0.14); border:1px solid rgba(140,120,220,0.28);
 
   <div id="toast"><div id="t-main"></div><div id="t-sub"></div></div>
   <div id="flash-overlay"></div>
+  <div id="pause-badge" style="display:none"></div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -152,13 +156,13 @@ const THEMES = [
 //  Tetromino 定义
 // ═══════════════════════════════════════
 const DEFS = {
-  I:{ rots:[[[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],[[0,0,1,0],[0,0,1,0],[0,0,1,0],[0,0,1,0]],[[0,0,0,0],[0,0,0,0],[1,1,1,1],[0,0,0,0]],[[0,1,0,0],[0,1,0,0],[0,1,0,0],[0,1,0,0]]], col:0x00c8e8, emi:0x005868 },
-  O:{ rots:[[[1,1],[1,1]]],                                                                                                                                                             col:0xf0a800, emi:0x704a00 },
-  T:{ rots:[[[0,1,0],[1,1,1],[0,0,0]],[[0,1,0],[0,1,1],[0,1,0]],[[0,0,0],[1,1,1],[0,1,0]],[[0,1,0],[1,1,0],[0,1,0]]],                                                                 col:0x9c00ff, emi:0x440068 },
-  S:{ rots:[[[0,1,1],[1,1,0],[0,0,0]],[[0,1,0],[0,1,1],[0,0,1]],[[0,0,0],[0,1,1],[1,1,0]],[[1,0,0],[1,1,0],[0,1,0]]],                                                                 col:0x00b86a, emi:0x005030 },
-  Z:{ rots:[[[1,1,0],[0,1,1],[0,0,0]],[[0,0,1],[0,1,1],[0,1,0]],[[0,0,0],[1,1,0],[0,1,1]],[[0,1,0],[1,1,0],[1,0,0]]],                                                                 col:0xf01040, emi:0x680020 },
-  J:{ rots:[[[1,0,0],[1,1,1],[0,0,0]],[[0,1,1],[0,1,0],[0,1,0]],[[0,0,0],[1,1,1],[0,0,1]],[[0,1,0],[0,1,0],[1,1,0]]],                                                                 col:0x0055e0, emi:0x002880 },
-  L:{ rots:[[[0,0,1],[1,1,1],[0,0,0]],[[0,1,0],[0,1,0],[0,1,1]],[[0,0,0],[1,1,1],[1,0,0]],[[1,1,0],[0,1,0],[0,1,0]]],                                                                 col:0xff5800, emi:0x682000 },
+  I:{ rots:[[[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],[[0,0,1,0],[0,0,1,0],[0,0,1,0],[0,0,1,0]],[[0,0,0,0],[0,0,0,0],[1,1,1,1],[0,0,0,0]],[[0,1,0,0],[0,1,0,0],[0,1,0,0],[0,1,0,0]]] },
+  O:{ rots:[[[1,1],[1,1]]]                                                                                                                                                                 },
+  T:{ rots:[[[0,1,0],[1,1,1],[0,0,0]],[[0,1,0],[0,1,1],[0,1,0]],[[0,0,0],[1,1,1],[0,1,0]],[[0,1,0],[1,1,0],[0,1,0]]]                                                                     },
+  S:{ rots:[[[0,1,1],[1,1,0],[0,0,0]],[[0,1,0],[0,1,1],[0,0,1]],[[0,0,0],[0,1,1],[1,1,0]],[[1,0,0],[1,1,0],[0,1,0]]]                                                                     },
+  Z:{ rots:[[[1,1,0],[0,1,1],[0,0,0]],[[0,0,1],[0,1,1],[0,1,0]],[[0,0,0],[1,1,0],[0,1,1]],[[0,1,0],[1,1,0],[1,0,0]]]                                                                     },
+  J:{ rots:[[[1,0,0],[1,1,1],[0,0,0]],[[0,1,1],[0,1,0],[0,1,0]],[[0,0,0],[1,1,1],[0,0,1]],[[0,1,0],[0,1,0],[1,1,0]]]                                                                     },
+  L:{ rots:[[[0,0,1],[1,1,1],[0,0,0]],[[0,1,0],[0,1,0],[0,1,1]],[[0,0,0],[1,1,1],[1,0,0]],[[1,1,0],[0,1,0],[0,1,0]]]                                                                     },
 };
 const TYPES = Object.keys(DEFS);
 
@@ -212,7 +216,6 @@ scene.add(fillLight);
 const frameLight = new THREE.PointLight(0x00c8e8, 1.0, 22);
 frameLight.position.set(0, 0, 6);
 scene.add(frameLight);
-const frameLightTarget = new THREE.Color(0x00c8e8);
 
 // 星空
 (()=>{
@@ -276,15 +279,9 @@ scene.add(new THREE.Line(
 ));
 
 // ═══════════════════════════════════════
-//  材质缓存
+//  几何 & 材质
 // ═══════════════════════════════════════
 const blockGeo=new THREE.BoxGeometry(BS*.90,BS*.90,BS*.55);
-const matCache={};
-function getMat(col,emi,opac=1){
-  const k=`${col}_${emi}_${opac}`;
-  if(!matCache[k]) matCache[k]=new THREE.MeshStandardMaterial({color:col,emissive:emi,emissiveIntensity:1.15,metalness:.1,roughness:.12,transparent:opac<1,opacity:opac});
-  return matCache[k];
-}
 // 消行闪白材质
 const flashMat=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:1,metalness:0,roughness:0});
 
@@ -463,8 +460,12 @@ function applyTheme(lv){
 // ═══════════════════════════════════════
 let board,boardMatIdx;
 let cur,nxt,heldType=null,canHold=true;
-let score,bestScore,level,lines,combo,running,clearing;
+let score,bestScore,level,lines,combo,running,clearing,paused;
 let dropAcc=0;
+// 7-bag
+let bag=[];
+function refillBag(){ bag=[...TYPES].sort(()=>Math.random()-.5); }
+function nextFromBag(){ if(!bag.length) refillBag(); return bag.pop(); }
 
 bestScore=parseInt(localStorage.getItem('t3d_best')||'0');
 
@@ -473,7 +474,6 @@ function initBoard(){
   boardMatIdx=Array.from({length:ROWS},()=>new Array(COLS).fill(0));
 }
 
-function randType(){ return TYPES[Math.floor(Math.random()*TYPES.length)]; }
 function makePiece(type){ return {type,rot:0,x:Math.floor(COLS/2)-1,y:0}; }
 function shape(p){ const d=DEFS[p.type]; return d.rots[p.rot%d.rots.length]; }
 function blocks(p){
@@ -577,8 +577,8 @@ function showCombo(){
 }
 
 function spawn(){
-  cur=nxt||makePiece(randType());
-  nxt=makePiece(randType());
+  cur=nxt||makePiece(nextFromBag());
+  nxt=makePiece(nextFromBag());
   canHold=true;
   if(!valid(cur)){endGame();return;}
   drawPreview('cv-next',nxt.type);
@@ -589,7 +589,7 @@ function holdPiece(){
   canHold=false;
   if(heldType===null){
     heldType=cur.type;
-    cur=nxt; nxt=makePiece(randType());
+    cur=nxt; nxt=makePiece(nextFromBag());
     drawPreview('cv-next',nxt.type);
   } else {
     const tmp=heldType; heldType=cur.type; cur=makePiece(tmp);
@@ -692,15 +692,15 @@ function startGame(){
   initAudio();
   document.getElementById('overlay').style.display='none';
   initBoard();
-  score=0; level=1; lines=0; combo=0; running=true; clearing=false; dropAcc=0;
-  heldType=null; canHold=true; lastThemeLv=0;
+  score=0; level=1; lines=0; combo=0; running=true; clearing=false; paused=false; dropAcc=0;
+  heldType=null; canHold=true; lastThemeLv=0; bag=[];
   for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) boardMesh[r][c].visible=false;
   curMesh.forEach(m=>m.visible=false); ghostMesh.forEach(m=>m.visible=false);
   ptActive.forEach(p=>{ p.mesh.visible=false; p.pool.push({mesh:p.mesh,mat:p.mat}); }); ptActive.length=0;
   document.getElementById('combo').style.opacity='0';
   drawPreview('cv-hold',null);
   applyTheme(1); updateUI();
-  nxt=makePiece(randType()); spawn(); render();
+  nxt=makePiece(nextFromBag()); spawn(); render();
 }
 
 function endGame(){
@@ -722,6 +722,13 @@ const heldKeys={}, repeatT={};
 document.addEventListener('keydown',e=>{
   if(heldKeys[e.code]) return;
   heldKeys[e.code]=true;
+  if(e.code==='KeyP'||e.code==='Escape'){
+    if(!running) return;
+    paused=!paused;
+    document.getElementById('pause-badge').style.display=paused?'flex':'none';
+    return;
+  }
+  if(paused) return;
   if(e.code==='Space'){e.preventDefault();hardDrop();return;}
   if(e.code==='ArrowUp'){rotate(1);return;}
   if(e.code==='KeyZ'){rotate(-1);return;}
@@ -744,7 +751,7 @@ function animate(t){
   requestAnimationFrame(animate);
   const dt=Math.min(t-lastT,100); lastT=t;
 
-  if(running&&!clearing){
+  if(running&&!clearing&&!paused){
     dropAcc+=dt;
     if(dropAcc>=getSpeed()){ dropAcc=0; dropOne(); }
   }
