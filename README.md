@@ -1,5 +1,7 @@
 # Tetris 3D
 
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
+
 A single-file 3D Tetris built with Three.js. No build step, no dependencies beyond the CDN.
 
 **[Play it →](https://exposir.github.io/tetris-3d/)**
